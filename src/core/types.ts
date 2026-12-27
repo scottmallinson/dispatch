@@ -11,6 +11,13 @@ export interface Channel {
 }
 
 /** A post that is queued, scheduled or already sent on a channel. */
+/** The posts Dispatch loaded, and whether Buffer had more than it was willing to fetch. */
+export interface PostsPage {
+  posts: Post[];
+  /** True when the newest posts were all loaded and older ones were left in Buffer. */
+  truncated: boolean;
+}
+
 export interface Post {
   id: string;
   channelId: string;
