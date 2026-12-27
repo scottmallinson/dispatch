@@ -77,7 +77,7 @@ describe('createBufferProvider', () => {
     });
     const provider = createBufferProvider({ apiKey: 'k', organizationId: 'org-1', fetchImpl });
 
-    const posts = await provider.listPosts(['c1']);
+    const { posts } = await provider.listPosts(['c1']);
     expect(posts.map((p) => p.id)).toEqual(['p1', 'p2']);
     expect(queries[1]).toContain('after: "cursor-2"');
   });
@@ -95,8 +95,32 @@ describe('createBufferProvider', () => {
       maxPages: 2,
     });
 
-    await provider.listPosts(['c1']);
+    const { truncated } = await provider.listPosts(['c1']);
     expect(queries).toHaveLength(2);
+    expect(truncated).toBe(true);
+  });
+
+  it('reports no truncation when Buffer has no further page', async () => {
+    const { fetchImpl } = fakeBuffer({
+      'posts(': () => ({
+        posts: { edges: [], pageInfo: { hasNextPage: false, endCursor: null } },
+      }),
+    });
+    const provider = createBufferProvider({ apiKey: 'k', organizationId: 'org-1', fetchImpl });
+
+    expect((await provider.listPosts(['c1'])).truncated).toBe(false);
+  });
+
+  it('asks Buffer for the newest posts first', async () => {
+    const { fetchImpl, queries } = fakeBuffer({
+      'posts(': () => ({
+        posts: { edges: [], pageInfo: { hasNextPage: false, endCursor: null } },
+      }),
+    });
+    const provider = createBufferProvider({ apiKey: 'k', organizationId: 'org-1', fetchImpl });
+
+    await provider.listPosts(['c1']);
+    expect(queries[0]).toContain('sort: [{ field: dueAt, direction: desc }]');
   });
 
   it('filters posts by bare enum status values, not quoted strings', async () => {
@@ -118,7 +142,7 @@ describe('createBufferProvider', () => {
     const { fetchImpl, queries } = fakeBuffer({});
     const provider = createBufferProvider({ apiKey: 'k', organizationId: 'org-1', fetchImpl });
 
-    await expect(provider.listPosts([])).resolves.toEqual([]);
+    await expect(provider.listPosts([])).resolves.toEqual({ posts: [], truncated: false });
     expect(queries).toHaveLength(0);
   });
 

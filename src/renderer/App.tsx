@@ -41,6 +41,7 @@ export function App() {
   const tab = useTab();
   const [channels, setChannels] = useState<Channel[]>([]);
   const [posts, setPosts] = useState<Post[]>([]);
+  const [truncated, setTruncated] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [loading, setLoading] = useState(false);
   const [compose, setCompose] = useState<ComposeRequest | null>(null);
@@ -61,9 +62,10 @@ export function App() {
     setLoading(true);
     try {
       const nextChannels = await bridge.listChannels();
-      const nextPosts = await bridge.listPosts(nextChannels.map((c) => c.id));
+      const page = await bridge.listPosts(nextChannels.map((c) => c.id));
       setChannels(nextChannels);
-      setPosts(nextPosts);
+      setPosts(page.posts);
+      setTruncated(page.truncated);
       setError(null);
     } catch (err) {
       setError(cleanErrorMessage(err, 'Could not load posts from Buffer.'));
@@ -173,6 +175,12 @@ export function App() {
             {error && (
               <p className="notice notice-error" role="alert">
                 {error}
+              </p>
+            )}
+            {truncated && (
+              <p className="notice" role="status">
+                Showing the newest {posts.length} posts. Older ones are still in Buffer and are not
+                listed here.
               </p>
             )}
             {orientation === 'portrait' ? (

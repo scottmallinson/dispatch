@@ -25,6 +25,19 @@ jobs:
       - run: npm ci --ignore-scripts
       - run: npm run format:check
 
+  test:
+    name: Typecheck and test
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-node@v7
+        with:
+          node-version-file: .nvmrc
+          cache: npm
+      - run: npm ci --ignore-scripts
+      - run: npm run typecheck
+      - run: npm test
+
   commitlint:
     name: Commit messages
     runs-on: ubuntu-latest

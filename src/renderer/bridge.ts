@@ -1,6 +1,6 @@
 import type { ComposeRequest } from '../core/compose-link';
 import type { UpdateState } from '../core/updates';
-import type { Channel, NewPost, Post } from '../core/types';
+import type { Channel, NewPost, Post, PostsPage } from '../core/types';
 
 /** What the renderer may know about the Buffer connection. The key itself never leaves the main process. */
 export interface BufferSettingsView {
@@ -36,7 +36,7 @@ export interface DispatchBridge {
   saveSettings(input: BufferSettingsInput): Promise<BufferSettingsView>;
   clearSettings(): Promise<BufferSettingsView>;
   listChannels(): Promise<Channel[]>;
-  listPosts(channelIds: string[]): Promise<Post[]>;
+  listPosts(channelIds: string[]): Promise<PostsPage>;
   schedulePost(post: NewPost): Promise<Post>;
   /** The compose request waiting for the composer, if any. Taking it clears it. */
   takeComposeRequest(): Promise<ComposeRequest | null>;

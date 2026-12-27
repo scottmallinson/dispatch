@@ -1,11 +1,11 @@
-import type { Channel, NewPost, Post } from '../core/types';
+import type { Channel, NewPost, Post, PostsPage } from '../core/types';
 import { BufferError, createGraphQLClient } from './client';
 import { channelsQuery, createPostMutation, postsQuery } from './operations';
 
 /** The only way the rest of the app reaches a publishing service. */
 export interface PublishingProvider {
   listChannels(): Promise<Channel[]>;
-  listPosts(channelIds: readonly string[]): Promise<Post[]>;
+  listPosts(channelIds: readonly string[]): Promise<PostsPage>;
   schedulePost(post: NewPost): Promise<Post>;
 }
 
@@ -37,9 +37,10 @@ export function createBufferProvider(options: BufferProviderOptions): Publishing
     },
 
     async listPosts(channelIds) {
-      if (channelIds.length === 0) return [];
+      if (channelIds.length === 0) return { posts: [], truncated: false };
       const posts: Post[] = [];
       let after: string | undefined;
+      let truncated = false;
 
       for (let page = 0; page < maxPages; page += 1) {
         const data = await request<{
@@ -61,9 +62,10 @@ export function createBufferProvider(options: BufferProviderOptions): Publishing
 
         const { hasNextPage, endCursor } = data.posts.pageInfo;
         if (!hasNextPage || !endCursor) break;
+        if (page === maxPages - 1) truncated = true;
         after = endCursor;
       }
-      return posts;
+      return { posts, truncated };
     },
 
     async schedulePost(post) {
